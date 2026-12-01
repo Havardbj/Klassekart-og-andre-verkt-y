@@ -22,7 +22,7 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
-      .then(navn => Promise.all(navn.filter(n => n !== VERSJON).map(n => caches.delete(n))))
+      .then(navn => Promise.all(navn.filter(n => n.startsWith("klassekart-") && n !== VERSJON).map(n => caches.delete(n))))
       .then(() => self.clients.claim())
   );
 });
@@ -30,6 +30,7 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
+  if (new URL(req.url).pathname.includes("/fx82cw/")) return;   // emulatoren har sin egen service worker
   // Spør alltid serveren om filen er endret (GitHub Pages ber ellers nettleseren bruke gammel kopi i 10 min)
   const hent = req.mode === "navigate" ? fetch(req.url, { cache: "no-cache", credentials: "same-origin" })
     : /\/lib\//.test(req.url) ? fetch(req) : fetch(req, { cache: "no-cache" });
