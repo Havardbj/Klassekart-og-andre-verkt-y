@@ -423,7 +423,7 @@ body.mobil .pdf-liste{max-height:none}
 .m-avatar{overflow:hidden}
 .m-avatar img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
 .chip-foto{width:20px;height:20px;border-radius:50%;object-fit:cover;object-position:50% 25%;vertical-align:-5px;margin:-2px 6px -2px -6px}
-.hjul-foto{display:block;width:3.1em;height:3.5em;border-radius:.3em;object-fit:cover;object-position:50% 25%;margin:0 auto 4px;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.hjul-foto{display:block;width:2.2em;height:2.5em;border-radius:.3em;object-fit:cover;object-position:50% 25%;margin:0 auto 4px;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .avslor-bilde{display:block;width:150px;height:170px;border-radius:12px;object-fit:cover;object-position:50% 25%;margin:6px auto 2px;border:3px solid #fcd34d}
 body.mobil .avslor-bilde{width:92px;height:105px}
 .bilde-linje{display:flex;gap:10px;align-items:center;margin-top:8px;font-size:13px;color:var(--muted)}
@@ -465,14 +465,15 @@ body.mobil .avslor-bilde{width:92px;height:105px}
 .hjul-midt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:6em;height:6em;border-radius:50%;border:.3em solid #fff;background:#1f2937;color:#fff;font-weight:800;font-size:1em;letter-spacing:.05em;cursor:pointer;box-shadow:0 .2em .6em rgba(0,0,0,.3)}
 .hjul-midt:hover{background:var(--accent)}
 .hjul-midt:disabled{cursor:default;background:#4b5563}
-.hjul-resultat{font-size:2.6em;font-weight:800;min-height:1.3em;text-align:center}
+.hjul-resultat{font-size:2.6em;font-weight:800;height:1.9em;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;line-height:1.2}
+.hjul.med-foto .hjul-resultat{height:3.9em}
 .hjul-resultat.vis{animation:pop .5s ease}
 .hjul-modus{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-right:4px}
 .hjul-modus button{border:0;background:#fff;padding:6px 11px;font:inherit;font-size:13.5px;cursor:pointer;border-right:1px solid var(--line);color:#374151}
 .hjul-modus button:last-child{border-right:0}
 .hjul-modus button.valgt{background:var(--accent);color:#fff}
 .hjul-resultat small{display:block;font-size:.4em;font-weight:500;color:var(--muted)}
-.hjul-trukket{color:var(--muted);font-size:.95em;max-width:34em;text-align:center;min-height:1.2em}
+.hjul-trukket{color:var(--muted);font-size:.95em;max-width:34em;text-align:center;height:2.8em;overflow:hidden;line-height:1.4}
 .hjul-tom{font-size:1.3em;color:var(--muted);text-align:center;padding:4em 1em}
 .konfetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:160}
 @media print{.konfetti{display:none}}
@@ -1092,7 +1093,7 @@ body.mobil .sete.ledig{font-size:.8em}
                 <b>Delt eller lånt enhet?</b> Slett alt før du gir den fra deg.
                 <button type="button" class="knapp liten" id="btnSlettAlt">🗑️ Slett alle klasser på denne enheten</button>
             </div>
-            <p class="info-versjon">Klassekart · versjon 1.9.6</p>
+            <p class="info-versjon">Klassekart · versjon 1.9.7</p>
         </div>
         <div class="dialog-knapper"><button type="button" class="knapp primar" id="infoOk">OK</button></div>
     </div>
@@ -1340,7 +1341,7 @@ function nyKlasseData() {
         aktivtRom: 0,
         visning: "kart",
         grupper: { modus: "storrelse", storrelse: 3, antall: 5, metode: "tilfeldig", siste: null, roller: { paa: false, liste: [...STANDARD_ROLLER] }, rolleLogg: [] },
-        hjul: { fjern: true, dato: idag(), ute: [], modus: "elever", uteGrupper: [], gruppeNokkel: "" },
+        hjul: { fjern: true, dato: idag(), ute: [], modus: "elever", uteGrupper: [], gruppeNokkel: "", bilder: true },
         bilder: {},
         hjulLogg: [],
         fravaerLogg: [],
@@ -1426,7 +1427,8 @@ function normaliserKlasse(k) {
         ute: Array.isArray(h.ute) ? h.ute.map(ryddNavn).filter(Boolean) : [],
         modus: h.modus === "grupper" ? "grupper" : "elever",
         uteGrupper: Array.isArray(h.uteGrupper) ? h.uteGrupper.map(String) : [],
-        gruppeNokkel: String(h.gruppeNokkel || "")
+        gruppeNokkel: String(h.gruppeNokkel || ""),
+        bilder: h.bilder !== false
     };
     for (const n in (k.bilder || {})) {
         const b = k.bilder[n], navn = ryddNavn(n);
@@ -2776,9 +2778,13 @@ function tegnHjulVisning() {
             : (k.elever.length ? "Alle er trukket! 🎉" : "Ingen elever ennå");
     }
     const ute = hjulUte(k);
-    $("hjulTrukket").textContent = !ute.length ? "" : gr
-        ? "Rekkefølge: " + ute.map((n, i) => `${i + 1}. ${n}`).join(" · ")
-        : "Trukket i dag: " + ute.join(", ");
+    $("hjul").classList.toggle("med-foto", !gr && k.hjul.bilder !== false && Object.keys(k.bilder || {}).length > 0);
+    const tr = $("hjulTrukket");
+    const lagTekst = fra => !ute.length ? "" : gr
+        ? "Rekkefølge: " + (fra ? "… " : "") + ute.map((n, i) => `${i + 1}. ${n}`).slice(fra).join(" · ")
+        : "Trukket i dag: " + (fra ? "… " : "") + ute.slice(fra).join(", ");
+    tr.textContent = lagTekst(0);
+    for (let fra = 1; fra < ute.length && tr.scrollHeight > tr.clientHeight + 1; fra++) tr.textContent = lagTekst(fra);   // to linjer – de siste vises
     tegnStatus();
     tilpassKart();
     tegnHjulCanvas(navn, hjulFarger(k, navn));
@@ -3133,7 +3139,7 @@ function snurrHjul() {
             res.append(document.createTextNode(navn[vinner]));
             if (g) res.append(el("small", null, g.medl.join(", ")));
         } else {
-            const foto = elevBilde(navn[vinner]);
+            const foto = k.hjul.bilder !== false ? elevBilde(navn[vinner]) : null;
             if (foto) { const im = el("img", "hjul-foto"); im.src = foto; im.alt = ""; res.append(im); }
             res.append(document.createTextNode(navn[vinner]));
         }
@@ -3379,8 +3385,9 @@ function tegnVisningsvalg() {
     if (k.grupper.modus === "antall") { tall.min = 2; tall.max = 15; tall.value = k.grupper.antall; }
     else { tall.min = 2; tall.max = 10; tall.value = k.grupper.storrelse; }
     $("btnRedigerRom").hidden = grupper || hjul;
-    $("bilderVelger").hidden = hjul;
-    $("visBilder").checked = k.visBilder;
+    $("bilderVelger").hidden = hjul && (iGruppehjul(k) || !Object.keys(k.bilder || {}).length);
+    $("visBilder").checked = hjul ? k.hjul.bilder !== false : k.visBilder;
+    $("bilderVelger").title = hjul ? "Vis bildet av den som trekkes" : "Vis elevbildene i kart og grupper – fint for vikar og utskrift";
 }
 
 function settVisning(v) {
@@ -3864,6 +3871,7 @@ document.addEventListener("click", e => { const m = $("oppsettMeny"); if (m.open
 $("unngaGjentak").addEventListener("change", function () { klasse().innstillinger.unngaGjentak = this.checked; lagre(); tegnStatus(); });
 $("visBilder").addEventListener("change", function () {
     const k = klasse(); if (!k) return;
+    if (iHjulmodus()) { k.hjul.bilder = this.checked; lagre(); tegnKart(); return; }
     k.visBilder = this.checked;
     lagre(); tegnKart();
     if (this.checked && !Object.keys(k.bilder || {}).length) visToast("Klassen har ingen bilder ennå. Hent dem fra klasselisten (PDF) under Elever, eller legg dem til på elevkortet på mobil.");
@@ -4251,6 +4259,7 @@ function tegnMChips() {
         bruktChip();
     } else if (mFane === "hjul") {
         chip(k.hjul.fjern ? "✓ Ta ut den som trekkes" : "Alle blir på hjulet", () => { $("hjulFjern").click(); tegnMChips(); }, k.hjul.fjern ? "paa" : "");
+        if (!iGruppehjul(k) && Object.keys(k.bilder || {}).length) chip(k.hjul.bilder !== false ? "📷 Bilde ✓" : "📷 Bilde", () => { k.hjul.bilder = k.hjul.bilder === false; lagre(); tegnKart(); tegnMChips(); }, k.hjul.bilder !== false ? "paa" : "");
         chip(iGruppehjul(k) ? "👥 Grupper ⇄" : "👤 Elever ⇄", () => settHjulmodus(iGruppehjul(k) ? "elever" : "grupper"), "paa");
         if (hjulUte(k).length) chip("↺ Alle med igjen", () => $("btnHjulNullstill").click());
         chip(lydPaa ? "🔊" : "🔇", () => { vekslLyd(); tegnMChips(); });
